@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oneui_blue">#0381FE</color>
+    <color name="oneui_blue_soft">#1A0381FE</color>
+    <color name="bg">#F5F5F7</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text_primary">#111111</color>
+    <color name="text_secondary">#6B6B70</color>
+    <color name="divider">#14000000</color>
+    <color name="search_bg">#E8E8ED</color>
+    <color name="progress_track">#E5E5EA</color>
+    <color name="badge_images">#FF5A7A</color>
+    <color name="badge_videos">#7B61FF</color>
+    <color name="badge_audio">#FF8A3D</color>
+    <color name="badge_documents">#0381FE</color>
+    <color name="badge_downloads">#2BB673</color>
+    <color name="badge_apk">#00A3A3</color>
+    <color name="badge_archives">#C0841A</color>
+    <color name="badge_folder">#0381FE</color>
+    <color name="icon_on_badge">#FFFFFF</color>
+    <color name="selected_row">#1A0381FE</color>
+    <color name="danger">#E53935</color>
+    <color name="ic_launcher_background">#0381FE</color>
+</resources>
