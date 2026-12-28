@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oneui_blue">#0381FE</color>
+    <color name="oneui_blue_soft">#330381FE</color>
+    <color name="bg">#000000</color>
+    <color name="card">#1C1C1E</color>
+    <color name="text_primary">#F5F5F7</color>
+    <color name="text_secondary">#A1A1A6</color>
+    <color name="divider">#33FFFFFF</color>
+    <color name="search_bg">#2C2C2E</color>
+    <color name="progress_track">#3A3A3C</color>
+    <color name="selected_row">#330381FE</color>
+    <color name="ic_launcher_background">#0381FE</color>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/more_rename"
+        android:title="@string/rename" />
+    <item
+        android:id="@+id/more_compress"
+        android:title="@string/compress" />
+    <item
+        android:id="@+id/more_extract"
+        android:title="@string/extract" />
+    <item
+        android:id="@+id/more_details"
+        android:title="@string/details" />
+    <item
+        android:id="@+id/more_favorite"
+        android:title="@string/favorite_folder" />
+    <item
+        android:id="@+id/more_open_with"
+        android:title="@string/open_with" />
+</menu>
