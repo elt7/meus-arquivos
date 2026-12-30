@@ -238,26 +238,25 @@ class BrowserActivity : AppCompatActivity() {
         if (!directoryMode) return
         val dest = currentDir
         executor.execute {
-            try {
-                state.paths.forEach { path ->
+            val failed = state.paths.filter { path ->
+                try {
                     val source = File(path)
-                    if (!source.exists()) return@forEach
-                    if (source.isDirectory && dest.canonicalPath.startsWith(source.canonicalPath + File.separator)) {
-                        return@forEach
-                    }
                     if (state.mode == ClipboardMode.COPY) {
                         FileOps.copy(source, dest)
                     } else {
                         FileOps.move(source, dest)
                     }
+                    false
+                } catch (_: Exception) {
+                    true
                 }
-                ClipboardStore.clear()
-                mainHandler.post {
-                    toastDone()
-                    refresh()
+            }
+            mainHandler.post {
+                if (ClipboardStore.state === state) {
+                    if (failed.isEmpty()) ClipboardStore.clear() else ClipboardStore.set(state.mode, failed)
                 }
-            } catch (_: Exception) {
-                mainHandler.post { toastFail() }
+                if (failed.isEmpty()) toastDone() else toastFail()
+                refresh()
             }
         }
     }
@@ -271,10 +270,10 @@ class BrowserActivity : AppCompatActivity() {
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->
                 executor.execute {
-                    selected.forEach { FileOps.deleteRecursively(it.file) }
+                    val failures = selected.count { !FileOps.deleteRecursively(it.file) }
                     mainHandler.post {
                         fileAdapter.clearSelection()
-                        toastDone()
+                        if (failures == 0) toastDone() else toastFail()
                         refresh()
                     }
                 }
@@ -425,7 +424,6 @@ class BrowserActivity : AppCompatActivity() {
             try {
                 val folderName = zipItem.name.removeSuffix(".zip").removeSuffix(".ZIP")
                 val dest = ConflictNamer.uniqueFile(parent, folderName)
-                dest.mkdirs()
                 ZipHelper.extract(zipItem.file, dest)
                 mainHandler.post {
                     fileAdapter.clearSelection()
