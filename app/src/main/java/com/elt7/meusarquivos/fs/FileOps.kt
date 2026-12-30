@@ -1,40 +1,105 @@
 package com.elt7.meusarquivos.fs
 
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption.CREATE_NEW
 
 object FileOps {
-    fun copy(source: File, destinationDir: File): File {
-        require(source.exists()) { "Origem inexistente: ${source.path}" }
-        destinationDir.mkdirs()
-        val target = ConflictNamer.uniqueFile(destinationDir, source.name)
+    private fun prepare(source: File, destination: File) {
+        require(source.exists() && !Files.isSymbolicLink(source.toPath()))
         if (source.isDirectory) {
-            copyDirectory(source, target)
-        } else {
-            copyFile(source, target)
+            require(!destination.canonicalFile.toPath().startsWith(source.canonicalFile.toPath())) {
+                "A pasta de destino está dentro da origem"
+            }
         }
-        return target
+        Files.createDirectories(destination.toPath())
+    }
+
+    fun copy(source: File, destinationDir: File): File {
+        prepare(source, destinationDir)
+        return copyTree(source, destinationDir, null)
     }
 
     fun move(source: File, destinationDir: File): File {
-        require(source.exists()) { "Origem inexistente: ${source.path}" }
-        destinationDir.mkdirs()
+        prepare(source, destinationDir)
+        if (source.parentFile?.canonicalFile == destinationDir.canonicalFile) return source
         val desired = File(destinationDir, source.name)
-        if (!desired.exists() && source.renameTo(desired)) {
-            return desired
-        }
-        val copied = copy(source, destinationDir)
-        deleteRecursively(source)
+        if (!desired.exists() && source.renameTo(desired)) return desired
+
+        // Only remove entries actually copied. A late arrival must survive the move.
+        val originals = mutableListOf<Original>()
+        val copied = copyTree(source, destinationDir, originals)
+        originals.forEach { it.removeIfUnchanged() }
         return copied
     }
 
-    fun deleteRecursively(target: File): Boolean {
-        if (!target.exists()) return true
-        if (target.isDirectory) {
-            target.listFiles()?.forEach { child -> deleteRecursively(child) }
+    private class Original(val file: File) {
+        val directory = file.isDirectory
+        val size = file.length()
+        val modified = file.lastModified()
+
+        fun changed() = Files.isSymbolicLink(file.toPath()) || directory != file.isDirectory ||
+            (!directory && (file.length() != size || file.lastModified() != modified))
+
+        fun removeIfUnchanged() {
+            if (changed() || !file.delete()) throw IOException("Falha ao remover origem: $file")
         }
-        return target.delete()
+    }
+
+    private fun copyTree(source: File, destinationDir: File, originals: MutableList<Original>?): File {
+        val target = ConflictNamer.uniqueFile(destinationDir, source.name)
+        val created = mutableListOf<File>()
+        try {
+            fun visit(input: File, output: File) {
+                require(!Files.isSymbolicLink(input.toPath()))
+                val original = Original(input)
+                if (original.directory) {
+                    Files.createDirectory(output.toPath())
+                    created.add(output)
+                    val children = input.listFiles() ?: throw IOException("Falha ao listar $input")
+                    children.forEach { visit(it, File(output, it.name)) }
+                } else {
+                    require(input.isFile)
+                    val bytes = Files.newOutputStream(output.toPath(), CREATE_NEW).use { stream ->
+                        created.add(output)
+                        input.inputStream().use { it.copyTo(stream) }
+                    }
+                    if (bytes != original.size || output.length() != bytes || original.changed()) {
+                        throw IOException("Cópia incompleta ou origem alterada: $input")
+                    }
+                    output.setLastModified(original.modified)
+                }
+                originals?.add(original)
+            }
+            visit(source, target)
+            return target
+        } catch (error: Exception) {
+            cleanup(created, error)
+            throw error
+        }
+    }
+
+    internal fun cleanup(created: List<File>, error: Exception) {
+        created.asReversed().forEach { file ->
+            try {
+                Files.deleteIfExists(file.toPath())
+            } catch (failure: Exception) {
+                error.addSuppressed(failure)
+            }
+        }
+    }
+
+    fun deleteRecursively(target: File): Boolean = try {
+        if (!Files.isSymbolicLink(target.toPath()) && target.isDirectory) {
+            val children = target.listFiles() ?: throw IOException("Falha ao listar $target")
+            for (child in children) {
+                if (!deleteRecursively(child)) throw IOException("Falha ao excluir $child")
+            }
+        }
+        target.delete()
+    } catch (_: Exception) {
+        false
     }
 
     fun rename(source: File, newName: String): File {
@@ -55,27 +120,5 @@ object FileOps {
             throw IllegalStateException("Falha ao criar pasta")
         }
         return folder
-    }
-
-    private fun copyDirectory(source: File, target: File) {
-        target.mkdirs()
-        source.listFiles()?.forEach { child ->
-            val destChild = File(target, child.name)
-            if (child.isDirectory) {
-                copyDirectory(child, destChild)
-            } else {
-                copyFile(child, destChild)
-            }
-        }
-    }
-
-    private fun copyFile(source: File, target: File) {
-        target.parentFile?.mkdirs()
-        FileInputStream(source).use { input ->
-            FileOutputStream(target).use { output ->
-                input.copyTo(output)
-            }
-        }
-        target.setLastModified(source.lastModified())
     }
 }
