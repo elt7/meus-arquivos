@@ -2,7 +2,7 @@
 
 Gerenciador de arquivos nativo, ultraleve e **100% offline** para Android, com visual inspirado no Samsung My Files (One UI).
 
-Versão: **1.0.0** (`versionCode` 1)
+Versão: **1.0.2** (`versionCode` 3)
 
 ## Recursos
 
@@ -39,9 +39,9 @@ Os APKs saem em:
 
 O build `release` usa R8 (`minifyEnabled` + `shrinkResources`).
 
-## Assinatura opcional (GitHub Actions)
+## Publicação assinada (GitHub Actions)
 
-O workflow `.github/workflows/build-release.yml` testa, gera APKs e, no push em `main`, publica a release `v1.0.0` com `meus-arquivos-v1.0.0.apk`.
+O workflow `.github/workflows/build-release.yml` executa testes e gera APKs de teste em pull requests e pushes em `main`. Para publicar uma nova release, execute manualmente o workflow em `main` com `publish=true`. A publicação exige a chave de produção correspondente ao certificado verificado, confere pacote e versões e recusa tags ou releases existentes.
 
 | Secret | Conteúdo |
 | --- | --- |
@@ -50,7 +50,14 @@ O workflow `.github/workflows/build-release.yml` testa, gera APKs e, no push em 
 | `MEUS_ARQUIVOS_KEY_ALIAS` | Alias da chave |
 | `MEUS_ARQUIVOS_KEY_PASSWORD` | Senha da chave |
 
-Se os secrets não existirem, o CI cria um keystore PKCS12 efêmero só para aquele job.
+Os quatro secrets são exigidos para publicar. Nos builds de teste, o CI cria um keystore PKCS12 efêmero sem acessar esses secrets. Não use APKs de teste para atualizar uma instalação de produção.
+
+## Changelog
+
+### 1.0.2
+
+- Publicação manual protegida, com validação de identidade e assinatura do APK.
+- Preserva tags e releases existentes; nenhum novo recurso de interface.
 
 ## Licença
 
